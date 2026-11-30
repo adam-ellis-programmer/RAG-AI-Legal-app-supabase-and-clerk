@@ -7,6 +7,9 @@ import { FirmSettingsForm } from '@/components/FirmSettingsForm'
 import { ThemePicker } from '@/components/ThemePicker'
 import { Notice } from '@/components/Notice'
 
+import { LogoUpload } from '@/components/LogoUpload'
+import { hasFirmLogo } from '@/lib/storage'
+
 export default async function SettingsPage({
   searchParams,
 }: {
@@ -15,11 +18,13 @@ export default async function SettingsPage({
   const { orgId, orgRole } = await auth()
   if (!orgId) notFound()
 
-  const [fmt, chatPreviewLength, sp] = await Promise.all([
+  const [fmt, chatPreviewLength, hasLogo, sp] = await Promise.all([
     getFirmFormat(orgId),
     getChatPreviewLength(orgId),
+    hasFirmLogo(orgId),
     searchParams,
   ])
+
   const canEdit = orgRole === 'org:admin' && !isDemoOrg(orgId)
 
   return (
@@ -33,6 +38,15 @@ export default async function SettingsPage({
           Settings saved.
         </Notice>
       )}
+
+      <section className='mt-8 rounded-xl border border-slate-200 p-5'>
+        <h2 className='text-sm font-semibold text-slate-700'>Firm logo</h2>
+        <p className='mb-4 mt-1 text-xs text-slate-500'>
+          Shown on your invoices. Use your official logo, ideally on a white or
+          transparent background.
+        </p>
+        <LogoUpload initialHasLogo={hasLogo} canEdit={canEdit} />
+      </section>
 
       <section className='mt-8 rounded-xl border border-slate-200 p-5'>
         <h2 className='mb-4 text-sm font-semibold text-slate-700'>
