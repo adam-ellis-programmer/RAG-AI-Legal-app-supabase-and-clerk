@@ -18,7 +18,8 @@
     "db:push": "npx drizzle-kit push",
     "dev:start": "npm run build && npm run start",
     "ts:check": "npx tsc --noEmit",
-    "git:status": "git status"
+    "git:status": "git status",
+    "grep:count": "grep -c \"…\" .env.local"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.21",
