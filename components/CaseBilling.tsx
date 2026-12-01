@@ -53,7 +53,7 @@ export function CaseBilling({
               className={`mt-1 font-medium ${label === 'Owed' && owed > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900'}`}
             >
               {formatPence(pence as number, fmt)}
-            </dd>
+            </dd>    
           </div>
         ))}
       </dl>
@@ -95,6 +95,16 @@ export function CaseBilling({
                     </SubmitButton>
                   </form>
                 )}
+                {/* It's a plain <a>, not <Link>: it opens a file in a new tab rather than navigating within the app. 
+                    CaseBilling is only shown to case admins, which matches the route's own check. */}
+                <a
+                  href={`/api/invoices/${inv.id}/pdf`}
+                  target='_blank'
+                  rel='noopener'
+                  className='rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100'
+                >
+                  PDF
+                </a>
               </li>
             )
           })}
