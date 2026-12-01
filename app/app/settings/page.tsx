@@ -1,8 +1,14 @@
 // app/app/settings/page.tsx
 import { notFound } from 'next/navigation'
-import { auth } from '@clerk/nextjs/server'
 import { isDemoOrg } from '@/lib/demo'
-import { getChatPreviewLength, getFirmFormat } from '@/lib/firm-settings'
+import { auth, clerkClient } from '@clerk/nextjs/server' // add clerkClient to the existing import
+import {
+  getChatPreviewLength,
+  getFirmDetails,
+  getFirmFormat,
+} from '@/lib/firm-settings'
+import { FirmDetailsForm } from '@/components/FirmDetailsForm'
+
 import { FirmSettingsForm } from '@/components/FirmSettingsForm'
 import { ThemePicker } from '@/components/ThemePicker'
 import { Notice } from '@/components/Notice'
@@ -18,12 +24,17 @@ export default async function SettingsPage({
   const { orgId, orgRole } = await auth()
   if (!orgId) notFound()
 
-  const [fmt, chatPreviewLength, hasLogo, sp] = await Promise.all([
-    getFirmFormat(orgId),
-    getChatPreviewLength(orgId),
-    hasFirmLogo(orgId),
-    searchParams,
-  ])
+  const clerk = await clerkClient()
+  const [fmt, chatPreviewLength, hasLogo, details, org, sp] = await Promise.all(
+    [
+      getFirmFormat(orgId),
+      getChatPreviewLength(orgId),
+      hasFirmLogo(orgId),
+      getFirmDetails(orgId),
+      clerk.organizations.getOrganization({ organizationId: orgId }),
+      searchParams,
+    ],
+  )
 
   const canEdit = orgRole === 'org:admin' && !isDemoOrg(orgId)
 
@@ -46,6 +57,19 @@ export default async function SettingsPage({
           transparent background.
         </p>
         <LogoUpload initialHasLogo={hasLogo} canEdit={canEdit} />
+      </section>
+
+      <section className='mt-8 rounded-xl border border-slate-200 p-5'>
+        <h2 className='text-sm font-semibold text-slate-700'>Firm details</h2>
+        <p className='mb-4 mt-1 text-xs text-slate-500'>
+          Printed on your invoices. All optional: add what you&apos;d like
+          clients to see.
+        </p>
+        <FirmDetailsForm
+          details={details}
+          orgName={org.name}
+          canEdit={canEdit}
+        />
       </section>
 
       <section className='mt-8 rounded-xl border border-slate-200 p-5'>

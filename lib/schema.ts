@@ -381,6 +381,19 @@ export const firmSettings = pgTable('firm_settings', {
   currency: text('currency').notNull().default('GBP'), // ← add: ISO code for the firm's own billing
   // Chat toasts: how many characters of a message to show. 0 = name only (the default, for confidentiality).
   chatPreviewLength: integer('chat_preview_length').notNull().default(0),
+
+  // ----- Firm details, printed on invoices (all optional) -----
+  // All the text columns allow null (empty), and paymentTermsDays defaults to 30, so existing firms' rows stay valid.
+  invoiceName: text('invoice_name'), // null → use the Clerk organisation's name
+  address: text('address'), // multi-line
+  phone: text('phone'),
+  email: text('email'),
+  vatNumber: text('vat_number'),
+  regulatorNumber: text('regulator_number'), // e.g. "SRA 612345"
+  paymentDetails: text('payment_details'), // multi-line: bank, sort code, account…
+  paymentTermsDays: integer('payment_terms_days').notNull().default(30),
+  invoiceNote: text('invoice_note'),
+
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .defaultNow()
     .notNull(),
