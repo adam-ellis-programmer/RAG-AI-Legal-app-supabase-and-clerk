@@ -6,6 +6,9 @@ import { renderInvoicePdf } from '@/components/pdf/InvoicePdf'
 import { renderStatementPdf } from '@/components/pdf/StatementPdf'
 import { sendEmail, type EmailAttachment } from '@/lib/email'
 
+import { auth } from '@clerk/nextjs/server'
+import { isDemoOrg } from '@/lib/demo'
+
 export const runtime = 'nodejs'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -26,6 +29,15 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params
+
+  //   demo guard
+  const { orgId } = await auth()
+  if (orgId && isDemoOrg(orgId)) {
+    return Response.json(
+      { error: 'Email is turned off in the demo.' },
+      { status: 403 },
+    )
+  }
 
   // Same rule as the PDFs: case admins only. null = missing OR not allowed.
   const data = await loadStatementPdfData(id)

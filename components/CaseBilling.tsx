@@ -128,18 +128,22 @@ export function CaseBilling({
           >
             Billing statement (PDF)
           </a>
-          <EmailInvoicesDialog
-            matterId={matterId}
-            defaultTo={clientEmail ?? ''}
-            clientName={clientName}
-            matterLabel={matterLabel}
-            rows={invoices.map((inv) => ({
-              id: inv.id,
-              number: inv.number,
-              amount: formatPence(inv.amountPence, fmt),
-              paid: inv.paidPence >= inv.amountPence,
-            }))}
-          />
+
+          {/* demo users cannot see */}
+          {canEdit && (
+            <EmailInvoicesDialog
+              matterId={matterId}
+              defaultTo={clientEmail ?? ''}
+              clientName={clientName}
+              matterLabel={matterLabel}
+              rows={invoices.map((inv) => ({
+                id: inv.id,
+                number: inv.number,
+                amount: formatPence(inv.amountPence, fmt),
+                paid: inv.paidPence >= inv.amountPence,
+              }))}
+            />
+          )}
         </div>
       )}
 
