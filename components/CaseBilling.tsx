@@ -8,6 +8,7 @@ import { formatDay } from '@/lib/dates'
 import { Badge } from './Badge'
 
 import type { FirmFormat } from '@/lib/firm-settings'
+import EmailInvoicesDialog from './EmailInvoicesDialog'
 
 type Invoice = {
   id: string
@@ -22,11 +23,17 @@ export function CaseBilling({
   invoices,
   canEdit,
   fmt,
+  clientEmail,
+  clientName,
+  matterLabel,
 }: {
   matterId: string
   invoices: Invoice[]
   canEdit: boolean
   fmt: FirmFormat // dates AND money: locale, timeZone, currency
+  clientEmail: string | null
+  clientName: string
+  matterLabel: string
 }) {
   // reduce adds the invoices up: it starts at 0 and adds each invoice’s amount in turn.
   // Because every amount is whole pence, the totals are exact.
@@ -53,7 +60,7 @@ export function CaseBilling({
               className={`mt-1 font-medium ${label === 'Owed' && owed > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900'}`}
             >
               {formatPence(pence as number, fmt)}
-            </dd>    
+            </dd>
           </div>
         ))}
       </dl>
@@ -109,6 +116,31 @@ export function CaseBilling({
             )
           })}
         </ul>
+      )}
+
+      {invoices.length > 0 && (
+        <div className='mt-3 flex flex-wrap gap-2'>
+          <a
+            href={`/api/matters/${matterId}/statement`}
+            target='_blank'
+            rel='noopener'
+            className='rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50'
+          >
+            Billing statement (PDF)
+          </a>
+          <EmailInvoicesDialog
+            matterId={matterId}
+            defaultTo={clientEmail ?? ''}
+            clientName={clientName}
+            matterLabel={matterLabel}
+            rows={invoices.map((inv) => ({
+              id: inv.id,
+              number: inv.number,
+              amount: formatPence(inv.amountPence, fmt),
+              paid: inv.paidPence >= inv.amountPence,
+            }))}
+          />
+        </div>
       )}
 
       {canEdit && (

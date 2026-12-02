@@ -451,6 +451,9 @@ export default async function MatterPage({
           invoices={caseInvoices}
           canEdit={canEdit}
           fmt={fmt}
+          clientEmail={client?.email ?? null}
+          clientName={client?.name ?? 'Client'}
+          matterLabel={matter.reference ? `${matter.title} (${matter.reference})` : matter.title}
         />
       )}
 
