@@ -54,6 +54,12 @@ export default function EmailInvoicesDialog({
     })
   }
 
+  const allSelected = rows.length > 0 && selected.size === rows.length
+
+  function toggleAll() {
+    setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))
+  }
+
   async function send(e: React.FormEvent) {
     e.preventDefault()
     setSending(true)
@@ -105,7 +111,22 @@ export default function EmailInvoicesDialog({
           <h2 className='text-lg font-semibold'>Email invoices</h2>
 
           <fieldset>
-            <legend className='mb-2 text-sm font-medium'>Attach</legend>
+            <legend className='mb-2 flex w-full items-center justify-between text-sm font-medium'>
+              <span>
+                Attach{' '}
+                <span className='font-normal text-slate-400'>
+                  ({selected.size} of {rows.length})
+                </span>
+              </span>
+              <button
+                type='button'
+                onClick={toggleAll}
+                className='rounded-md px-2 py-0.5 text-xs font-normal text-slate-600 hover:bg-slate-100'
+              >
+                {allSelected ? 'Deselect all' : 'Select all'}
+              </button>
+            </legend>
+
             <ul className='max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200'>
               {rows.map((r) => (
                 <li key={r.id}>
