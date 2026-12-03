@@ -159,6 +159,8 @@ export default async function MatterPage({
         error: e.error,
         createdAt: e.createdAt,
         sentByName: byUserId.get(e.sentBy)?.name ?? 'Former firm member',
+        subject: e.subject,
+        body: e.body,
       }))
     : []
 

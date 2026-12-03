@@ -87,6 +87,11 @@ export async function POST(
   if (!subject)
     return Response.json({ error: 'Add a subject.' }, { status: 400 })
 
+  const signature = [data.firm.name, data.firm.phone, data.firm.email]
+    .filter(Boolean)
+    .join('\n')
+  const text = `${message}\n\n${signature}`
+
   // What we'll record, success or failure.
   const record = {
     orgId,
@@ -94,6 +99,7 @@ export async function POST(
     sentBy: userId,
     to,
     subject,
+    body: text,
     invoiceNumbers: selected.map((inv) => inv.number),
     includedStatement: includeStatement,
   }
@@ -127,15 +133,12 @@ export async function POST(
       })
     }
 
-    const signature = [data.firm.name, data.firm.phone, data.firm.email]
-      .filter(Boolean)
-      .join('\n')
 
     const providerId = await sendEmail({
       to,
       subject,
-      text: `${message}\n\n${signature}`,
       fromName: data.firm.name,
+      text,
       replyTo:
         data.firm.email ??
         (await currentUser())?.primaryEmailAddress?.emailAddress,

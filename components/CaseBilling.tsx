@@ -27,6 +27,8 @@ export type SentEmailRow = {
   error: string | null
   createdAt: Date
   sentByName: string
+  subject: string
+  body: string | null
 }
 
 export function CaseBilling({
@@ -160,15 +162,18 @@ export function CaseBilling({
         </div>
       )}
 
-
-            {sentEmails.length > 0 && (
+      {sentEmails.length > 0 && (
         <div className='mt-5'>
-          <h3 className='mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500'>Sent emails</h3>
+          <h3 className='mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500'>
+            Sent emails
+          </h3>
           <ul className='divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm'>
             {sentEmails.map((e) => (
               <li key={e.id} className='px-3 py-2'>
                 <div className='flex items-center gap-2'>
-                  <span className='min-w-0 flex-1 truncate text-slate-900'>{e.to}</span>
+                  <span className='min-w-0 flex-1 truncate text-slate-900'>
+                    {e.to}
+                  </span>
                   {e.status === 'sent' ? (
                     <Badge tone='success'>Sent</Badge>
                   ) : (
@@ -176,12 +181,30 @@ export function CaseBilling({
                   )}
                 </div>
                 <p className='mt-0.5 text-xs text-slate-500'>
-                  {[...e.invoiceNumbers.map((n) => `Invoice ${n}`), e.includedStatement ? 'Statement' : null]
+                  {[
+                    ...e.invoiceNumbers.map((n) => `Invoice ${n}`),
+                    e.includedStatement ? 'Statement' : null,
+                  ]
                     .filter(Boolean)
                     .join(', ')}
                   {' · '}
                   {e.sentByName} · {formatDateTime(e.createdAt, fmt)}
                 </p>
+
+                <details className='mt-1'>
+                  <summary className='cursor-pointer text-xs text-slate-500 hover:text-slate-900'>
+                    {e.subject}
+                  </summary>
+                  {e.body ? (
+                    <p className='mt-2 whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-xs text-slate-700'>
+                      {e.body}
+                    </p>
+                  ) : (
+                    <p className='mt-2 text-xs text-slate-400'>
+                      Message not recorded (sent before message logging).
+                    </p>
+                  )}
+                </details>
               </li>
             ))}
           </ul>

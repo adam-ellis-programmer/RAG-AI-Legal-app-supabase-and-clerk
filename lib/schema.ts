@@ -414,6 +414,7 @@ export const sentEmails = pgTable(
     sentBy: text('sent_by').notNull(), // Clerk user id of whoever pressed Send
     to: text('to').notNull(),
     subject: text('subject').notNull(),
+    body: text('body'), // the full text sent: message + signature (null on rows from before this column)
     invoiceNumbers: text('invoice_numbers')
       .array()
       .notNull()
