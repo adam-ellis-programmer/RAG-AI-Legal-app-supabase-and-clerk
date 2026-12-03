@@ -1,10 +1,13 @@
 // we added
 
+// lib/schema.ts: every table in TypeScript
+import { sql } from 'drizzle-orm'
 import {
   pgTable,
   uuid,
   text,
   integer,
+  boolean,
   timestamp,
   vector,
   index,
@@ -398,3 +401,30 @@ export const firmSettings = pgTable('firm_settings', {
     .defaultNow()
     .notNull(),
 })
+
+// Every invoice email the app has sent (or tried to send). One row per send.
+export const sentEmails = pgTable(
+  'sent_emails',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orgId: text('org_id').notNull(),
+    matterId: uuid('matter_id')
+      .notNull()
+      .references(() => matters.id, { onDelete: 'cascade' }), // case deleted → its email log goes too
+    sentBy: text('sent_by').notNull(), // Clerk user id of whoever pressed Send
+    to: text('to').notNull(),
+    subject: text('subject').notNull(),
+    invoiceNumbers: text('invoice_numbers')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    includedStatement: boolean('included_statement').notNull().default(false),
+    status: text('status').notNull(), // 'sent' | 'failed'
+    providerId: text('provider_id'), // Resend's email id: used later for delivered/bounced updates
+    error: text('error'), // why it failed, if it did
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('sent_emails_matter_idx').on(t.matterId, t.createdAt)],
+)

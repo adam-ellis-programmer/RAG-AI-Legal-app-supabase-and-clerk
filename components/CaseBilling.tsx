@@ -4,7 +4,7 @@ import { formatPence } from '@/lib/money'
 import { markInvoicePaid } from '@/app/app/matters/[id]/actions'
 import { SubmitButton } from '@/components/SubmitButton'
 import { InvoiceForm } from '@/components/InvoiceForm'
-import { formatDay } from '@/lib/dates'
+import { formatDateTime, formatDay } from '@/lib/dates'
 import { Badge } from './Badge'
 
 import type { FirmFormat } from '@/lib/firm-settings'
@@ -18,6 +18,17 @@ type Invoice = {
   paidPence: number
 }
 
+export type SentEmailRow = {
+  id: string
+  to: string
+  invoiceNumbers: string[]
+  includedStatement: boolean
+  status: string
+  error: string | null
+  createdAt: Date
+  sentByName: string
+}
+
 export function CaseBilling({
   matterId,
   invoices,
@@ -26,6 +37,7 @@ export function CaseBilling({
   clientEmail,
   clientName,
   matterLabel,
+  sentEmails,
 }: {
   matterId: string
   invoices: Invoice[]
@@ -34,6 +46,7 @@ export function CaseBilling({
   clientEmail: string | null
   clientName: string
   matterLabel: string
+  sentEmails: SentEmailRow[]
 }) {
   // reduce adds the invoices up: it starts at 0 and adds each invoice’s amount in turn.
   // Because every amount is whole pence, the totals are exact.
@@ -144,6 +157,34 @@ export function CaseBilling({
               }))}
             />
           )}
+        </div>
+      )}
+
+
+            {sentEmails.length > 0 && (
+        <div className='mt-5'>
+          <h3 className='mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500'>Sent emails</h3>
+          <ul className='divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm'>
+            {sentEmails.map((e) => (
+              <li key={e.id} className='px-3 py-2'>
+                <div className='flex items-center gap-2'>
+                  <span className='min-w-0 flex-1 truncate text-slate-900'>{e.to}</span>
+                  {e.status === 'sent' ? (
+                    <Badge tone='success'>Sent</Badge>
+                  ) : (
+                    <Badge tone='danger'>Failed</Badge>
+                  )}
+                </div>
+                <p className='mt-0.5 text-xs text-slate-500'>
+                  {[...e.invoiceNumbers.map((n) => `Invoice ${n}`), e.includedStatement ? 'Statement' : null]
+                    .filter(Boolean)
+                    .join(', ')}
+                  {' · '}
+                  {e.sentByName} · {formatDateTime(e.createdAt, fmt)}
+                </p>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

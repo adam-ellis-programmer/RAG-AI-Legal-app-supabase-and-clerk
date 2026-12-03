@@ -6,7 +6,7 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { CaseQuery } from '@/components/CaseQuery'
 import { Badge } from '@/components/Badge'
 // prettier-ignore
-import { clients, matterMembers, documentFiles, queries, auditLogs, invoices } from '@/lib/schema' // add invoices
+import { clients, matterMembers, documentFiles, queries, auditLogs, invoices, sentEmails } from '@/lib/schema'
 import { CaseBilling } from '@/components/CaseBilling'
 import { CaseUpload } from '@/components/CaseUpload'
 import { PageLayout } from '@/components/PageLayout'
@@ -139,6 +139,27 @@ export default async function MatterPage({
         .from(invoices)
         .where(and(eq(invoices.matterId, id), eq(invoices.orgId, orgId)))
         .orderBy(desc(invoices.issuedOn))
+    : []
+
+  // Sent invoice emails: case admins only, newest first.
+  const caseEmails = isAdmin
+    ? (
+        await db
+          .select()
+          .from(sentEmails)
+          .where(and(eq(sentEmails.matterId, id), eq(sentEmails.orgId, orgId)))
+          .orderBy(desc(sentEmails.createdAt))
+          .limit(20)
+      ).map((e) => ({
+        id: e.id,
+        to: e.to,
+        invoiceNumbers: e.invoiceNumbers,
+        includedStatement: e.includedStatement,
+        status: e.status,
+        error: e.error,
+        createdAt: e.createdAt,
+        sentByName: byUserId.get(e.sentBy)?.name ?? 'Former firm member',
+      }))
     : []
 
   const names = Object.fromEntries(orgMembers.map((m) => [m.userId, m.name]))
@@ -453,7 +474,12 @@ export default async function MatterPage({
           fmt={fmt}
           clientEmail={client?.email ?? null}
           clientName={client?.name ?? 'Client'}
-          matterLabel={matter.reference ? `${matter.title} (${matter.reference})` : matter.title}
+          matterLabel={
+            matter.reference
+              ? `${matter.title} (${matter.reference})`
+              : matter.title
+          }
+          sentEmails={caseEmails}
         />
       )}
 

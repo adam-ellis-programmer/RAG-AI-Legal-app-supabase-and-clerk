@@ -6,13 +6,16 @@ import { renderInvoicePdf } from '@/components/pdf/InvoicePdf'
 import { renderStatementPdf } from '@/components/pdf/StatementPdf'
 import { sendEmail, type EmailAttachment } from '@/lib/email'
 
-import { auth } from '@clerk/nextjs/server'
+import { auth, currentUser } from '@clerk/nextjs/server'
 import { isDemoOrg } from '@/lib/demo'
 
 export const runtime = 'nodejs'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_INVOICES = 50
+
+import { db } from '@/lib/db'
+import { sentEmails } from '@/lib/schema'
 
 type Body = {
   to?: unknown
@@ -30,9 +33,11 @@ export async function POST(
 ) {
   const { id } = await params
 
-  //   demo guard
-  const { orgId } = await auth()
-  if (orgId && isDemoOrg(orgId)) {
+  //   demo and (user id guard for the db)
+  const { userId, orgId } = await auth()
+  if (!userId || !orgId)
+    return Response.json({ error: 'Not signed in.' }, { status: 401 })
+  if (isDemoOrg(orgId)) {
     return Response.json(
       { error: 'Email is turned off in the demo.' },
       { status: 403 },
@@ -82,8 +87,18 @@ export async function POST(
   if (!subject)
     return Response.json({ error: 'Add a subject.' }, { status: 400 })
 
+  // What we'll record, success or failure.
+  const record = {
+    orgId,
+    matterId: id,
+    sentBy: userId,
+    to,
+    subject,
+    invoiceNumbers: selected.map((inv) => inv.number),
+    includedStatement: includeStatement,
+  }
+
   try {
-    // ── Build the attachments, one at a time ──
     const attachments: EmailAttachment[] = []
     for (const inv of selected) {
       const invoiceData: InvoicePdfData = {
@@ -112,23 +127,34 @@ export async function POST(
       })
     }
 
-    // The firm's signature goes under the message automatically.
     const signature = [data.firm.name, data.firm.phone, data.firm.email]
       .filter(Boolean)
       .join('\n')
 
-    await sendEmail({
+    const providerId = await sendEmail({
       to,
       subject,
       text: `${message}\n\n${signature}`,
       fromName: data.firm.name,
-      replyTo: data.firm.email ?? undefined,
+      replyTo:
+        data.firm.email ??
+        (await currentUser())?.primaryEmailAddress?.emailAddress,
       attachments,
     })
 
+    await db
+      .insert(sentEmails)
+      .values({ ...record, status: 'sent', providerId: providerId ?? null })
     return Response.json({ ok: true, sent: attachments.length })
   } catch (err) {
     console.error('email invoices error:', err)
+    const reason = err instanceof Error ? err.message : String(err)
+    // Record the failure too, so the firm can see it didn't go.
+    // .catch: if saving the log fails as well, still answer the browser.
+    await db
+      .insert(sentEmails)
+      .values({ ...record, status: 'failed', error: reason.slice(0, 500) })
+      .catch((e) => console.error('could not log failed email:', e))
     return Response.json(
       { error: 'Could not send the email. Please try again.' },
       { status: 500 },

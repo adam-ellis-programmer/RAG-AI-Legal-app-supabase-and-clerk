@@ -3,7 +3,7 @@
 // Uses the browser's built-in <dialog>: Escape-to-close and focus handling come free.
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-
+import { useRouter } from 'next/navigation'
 export type EmailInvoiceRow = {
   id: string
   number: string
@@ -35,6 +35,7 @@ export default function EmailInvoicesDialog({
   const [subject, setSubject] = useState(`Invoices: ${matterLabel}`)
   const [message, setMessage] = useState(defaultMessage)
   const [sending, setSending] = useState(false)
+  const router = useRouter()
   const [error, setError] = useState<string | null>(null)
 
   function open() {
@@ -82,6 +83,7 @@ export default function EmailInvoicesDialog({
         description: `${json.sent} PDF${json.sent === 1 ? '' : 's'} attached`,
       })
       close()
+      router.refresh() // re-run the server page so "Sent emails" shows the new row
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send the email.')
     } finally {
