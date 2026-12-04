@@ -161,7 +161,7 @@ export function CaseBilling({
           )}
         </div>
       )}
-
+      {/*  */}
       {sentEmails.length > 0 && (
         <div className='mt-5'>
           <h3 className='mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500'>
